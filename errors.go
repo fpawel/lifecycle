@@ -3,15 +3,15 @@ package lifecycle
 import "errors"
 
 var (
-	// ErrInterrupted означает штатное завершение приложения по отмене контекста.
+	// ErrInterrupted indicates that the application stopped normally after its context was canceled.
 	ErrInterrupted = errors.New("interrupted")
 
-	// ErrShutdownTimeout означает, что компоненты не успели завершить Run и Stop
-	// за отведённое время graceful shutdown.
+	// ErrShutdownTimeout indicates that the components did not finish Run and Stop
+	// within the graceful shutdown timeout.
 	ErrShutdownTimeout = errors.New("shutdown timeout")
 )
 
-// joinLifecycleErrors объединяет ошибки запуска и остановки компонентов.
+// joinLifecycleErrors joins component startup and shutdown errors.
 func joinLifecycleErrors(firstRunErr error, runErrCh, stopErrCh <-chan error, additionalErrs ...error) error {
 	var errs []error
 

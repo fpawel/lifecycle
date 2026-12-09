@@ -9,29 +9,29 @@ import (
 )
 
 type (
-	// Component описывает runtime-компонент приложения.
+	// Component describes a runtime component of an application.
 	//
-	// Компонентом может быть REST/go-swagger server, gRPC server, consumer,
-	// scheduler, background worker, ops HTTP server или любой другой процесс,
-	// который должен запускаться и останавливаться вместе с приложением.
+	// A component can be a REST/go-swagger server, gRPC server, consumer,
+	// scheduler, background worker, ops HTTP server, or any other process that
+	// must start and stop with the application.
 	//
-	// Run должен запускать рабочий цикл компонента и блокироваться, пока компонент
-	// работает. Stop должен инициировать graceful shutdown компонента. После Stop
-	// метод Run должен завершиться.
+	// Run must start the component's work loop and block while the component is
+	// running. Stop must initiate the component's graceful shutdown. Run must
+	// return after Stop.
 	Component interface {
 		Name() string
 		Run(ctx context.Context) error
 		Stop(ctx context.Context) error
 	}
 
-	// ComponentFunc адаптирует функции запуска и остановки под интерфейс Component.
+	// ComponentFunc adapts run and stop functions to the Component interface.
 	ComponentFunc struct {
 		name string
 		run  func(ctx context.Context) error
 		stop func(ctx context.Context) error
 	}
 
-	// Group управляет запуском и graceful shutdown runtime-компонентов приложения.
+	// Group manages the startup and graceful shutdown of an application's runtime components.
 	Group struct {
 		components      []Component
 		stopping        atomic.Bool
@@ -39,7 +39,7 @@ type (
 	}
 )
 
-// NewComponent создаёт runtime-компонент из функций запуска и остановки.
+// NewComponent creates a runtime component from run and stop functions.
 func NewComponent(
 	name string,
 	run func(ctx context.Context) error,
@@ -52,7 +52,7 @@ func NewComponent(
 	}
 }
 
-// Name возвращает человекочитаемое имя runtime-компонента.
+// Name returns the runtime component's human-readable name.
 func (c ComponentFunc) Name() string {
 	if c.name == "" {
 		return "unnamed_component"
@@ -61,7 +61,7 @@ func (c ComponentFunc) Name() string {
 	return c.name
 }
 
-// Run запускает runtime-компонент.
+// Run starts the runtime component.
 func (c ComponentFunc) Run(ctx context.Context) error {
 	if c.run == nil {
 		return nil
@@ -70,7 +70,7 @@ func (c ComponentFunc) Run(ctx context.Context) error {
 	return c.run(ctx)
 }
 
-// Stop останавливает runtime-компонент.
+// Stop stops the runtime component.
 func (c ComponentFunc) Stop(ctx context.Context) error {
 	if c.stop == nil {
 		return nil
@@ -79,29 +79,29 @@ func (c ComponentFunc) Stop(ctx context.Context) error {
 	return c.stop(ctx)
 }
 
-// NewGroup создаёт группу runtime-компонентов с общим timeout graceful shutdown.
+// NewGroup creates a group of runtime components with a shared graceful shutdown timeout.
 func NewGroup(shutdownTimeout time.Duration) *Group {
 	return &Group{shutdownTimeout: shutdownTimeout}
 }
 
-// IsStopping сообщает, началась ли остановка runtime-компонентов.
+// IsStopping reports whether the runtime components are stopping.
 func (g *Group) IsStopping() bool {
 	return g.stopping.Load()
 }
 
-// RegisterComponent добавляет runtime-компонент в группу.
+// RegisterComponent adds a runtime component to the group.
 func (g *Group) RegisterComponent(component Component) {
 	g.components = append(g.components, component)
 }
 
-// Run запускает runtime-компоненты и блокируется до завершения lifecycle.
+// Run starts the runtime components and blocks until the lifecycle ends.
 //
-// Lifecycle intentionally simple:
-//  1. Run каждого компонента запускается в отдельной goroutine.
-//  2. Приложение ждёт отмену основного контекста или раннее падение компонента.
-//  3. После начала остановки Stop всех компонентов вызывается параллельно.
-//  4. Приложение ждёт завершения всех Run и Stop не дольше shutdownTimeout.
-//  5. Ошибки Run/Stop и timeout объединяются через errors.Join.
+// The lifecycle is intentionally simple:
+//  1. Each component's Run method starts in its own goroutine.
+//  2. The group waits for the main context to be canceled or for a component to fail.
+//  3. Once shutdown starts, Stop is called for all components in parallel.
+//  4. The group waits for all Run and Stop methods, up to shutdownTimeout.
+//  5. Run, Stop, and timeout errors are joined with errors.Join.
 func (g *Group) Run(ctx context.Context) error {
 	runErrCh := make(chan error, len(g.components))
 	runDoneCh := make(chan struct{})

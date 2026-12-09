@@ -1,18 +1,18 @@
 # lifecycle
 
-Go-пакет для запуска runtime-компонентов приложения и координации graceful shutdown.
+A Go package for starting application runtime components and coordinating graceful shutdown.
 
 ```text
 github.com/fpawel/lifecycle
 ```
 
-## Подключение
+## Installation
 
 ```bash
 go get github.com/fpawel/lifecycle@latest
 ```
 
-## Использование
+## Usage
 
 ```go
 group := lifecycle.NewGroup(10 * time.Second)
@@ -27,9 +27,9 @@ if err := group.Run(ctx); err != nil && !errors.Is(err, lifecycle.ErrInterrupted
 }
 ```
 
-`Run` каждого зарегистрированного компонента запускается параллельно. Остановка начинается при отмене основного контекста, ошибке одного из компонентов либо завершении всех компонентов. Затем `Stop` вызывается параллельно для всех компонентов. Lifecycle ожидает завершения всех `Run` и `Stop` не дольше заданного `shutdownTimeout`. Если хотя бы один метод не завершился вовремя, `Run` возвращает ошибку `ErrShutdownTimeout`.
+Each registered component's `Run` method starts in parallel. Shutdown begins when the main context is canceled, a component returns an error, or all components finish. The group then calls `Stop` for every component in parallel. It waits for all `Run` and `Stop` methods for at most the configured `shutdownTimeout`. If any method does not finish in time, `Run` returns `ErrShutdownTimeout`.
 
-## Проверка
+## Checks
 
 ```bash
 make tidy
@@ -37,6 +37,6 @@ make lint
 make test
 ```
 
-## Лицензия
+## License
 
-MIT. Подробности в файле [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE) for details.
