@@ -1,0 +1,16 @@
+.DS_Store
+**/.DS_Store
+__MACOSX/
+
+.idea/
+.vscode/
+.venv/
+
+config/dev/*.pem
+*.pem
+
+bin/
+build/
+dist/
+tmp/
+coverage.out
